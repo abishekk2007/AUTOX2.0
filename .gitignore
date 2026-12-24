@@ -1,0 +1,43 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Sensitive company data
+*.xlsx
+*.xls
+uploads/
+reports/
+logs/
+captured_messages/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Testing
+.coverage
+htmlcov/
