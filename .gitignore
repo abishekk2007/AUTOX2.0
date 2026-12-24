@@ -24,13 +24,19 @@ build/
 *.sqlite3
 *.db
 
-# Sensitive company data
+# Sensitive company data and runtime output directories
+# Output folders are anchored to repo root so source modules like
+# `backend/app/reports/` or `backend/app/logs/` are not accidentally ignored.
 *.xlsx
 *.xls
-uploads/
-reports/
-logs/
-captured_messages/
+*.csv
+/uploads/
+/reports/
+/logs/
+*.log
+/captured_messages/
+credentials.json
+service-account*.json
 
 # IDE and OS files
 .vscode/
