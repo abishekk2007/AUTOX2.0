@@ -1,0 +1,48 @@
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets and Environment Files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python Caches and Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# Employee Data, Sensitive Exports, and Generated Reports
+data/
+employee_data/
+exports/
+reports/output/
+reports/generated/
+generated_reports/
+*.csv
+*.xlsx
+*.xls
+*.pdf
+*.sqlite3
+*.db
+
+# IDE and OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
