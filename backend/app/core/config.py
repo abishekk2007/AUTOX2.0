@@ -41,14 +41,25 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
 
-    # Future Phase 2+ integrations (optional and unused in Phase 1).
+    # Authentication & Security (Phase 2)
     # Stored as SecretStr so values are masked if ever formatted or logged.
+    jwt_secret_key: SecretStr | None = None
+    jwt_algorithm: Literal["HS256"] = "HS256"
+    jwt_issuer: str = Field(default="autox-backend", min_length=1)
+    jwt_audience: str = Field(default="autox-admin-web", min_length=1)
+    access_token_expire_minutes: int = Field(default=15, ge=1, le=120)
+    refresh_token_expire_days: int = Field(default=7, ge=1, le=90)
+    refresh_cookie_name: str = Field(default="autox_refresh_token", min_length=1)
+    refresh_cookie_secure: bool = True
+    refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    password_min_length: int = Field(default=12, ge=8, le=128)
+    login_rate_limit_max_attempts: int = Field(default=5, ge=1, le=100)
+    login_rate_limit_window_seconds: int = Field(default=300, ge=10, le=86400)
+
+    # Database & Future Integrations
     database_url: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash"
-    jwt_secret_key: SecretStr | None = None
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = Field(default=60, ge=1)
     allowed_extension_ids: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     @field_validator("api_v1_prefix")
@@ -81,6 +92,13 @@ class Settings(BaseSettings):
     def normalize_log_level(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip().upper()
+        return value
+
+    @field_validator("refresh_cookie_samesite", mode="before")
+    @classmethod
+    def normalize_samesite(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower()
         return value
 
 
