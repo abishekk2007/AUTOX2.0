@@ -1,5 +1,6 @@
 """Authentication service: login, refresh rotation, logout, and provisioning."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -61,6 +62,7 @@ class AuthenticationService:
         refresh_token_expire_days: int = 7,
         access_token_expire_minutes: int = 15,
         token_pepper: str | None = None,
+        atomic_refresh_fn: Callable[..., IssuedAuthBundle] | None = None,
     ) -> None:
         self._admins = admins
         self._workspaces = workspaces
@@ -74,6 +76,7 @@ class AuthenticationService:
         self._refresh_ttl = timedelta(days=refresh_token_expire_days)
         self._access_ttl_seconds = access_token_expire_minutes * 60
         self._token_pepper = token_pepper
+        self._atomic_refresh_fn = atomic_refresh_fn
 
     def _emit_audit(
         self,
@@ -306,6 +309,13 @@ class AuthenticationService:
         now: datetime | None = None,
     ) -> IssuedAuthBundle:
         """Rotate a valid refresh token or revoke the session family on replay."""
+        if self._atomic_refresh_fn is not None:
+            return self._atomic_refresh_fn(
+                raw_refresh_token=raw_refresh_token,
+                request_id=request_id,
+                now=now,
+            )
+
         current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         if not raw_refresh_token:
             raise InvalidTokenError("Refresh token is missing.")
