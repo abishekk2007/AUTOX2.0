@@ -1,11 +1,17 @@
-# Python virtual environment
+# Python virtual environments
 .venv/
 venv/
+env/
+ENV/
 
-# Python cache
+# Python caches and build artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
 
 # Environment variables and secrets
 .env
@@ -13,6 +19,9 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+secrets/
+credentials.json
+service-account*.json
 
 # Node.js
 node_modules/
@@ -24,19 +33,23 @@ build/
 *.sqlite3
 *.db
 
-# Sensitive company data and runtime output directories
-# Output folders are anchored to repo root so source modules like
-# `backend/app/reports/` or `backend/app/logs/` are not accidentally ignored.
+# Sensitive company data, exports, and runtime output directories
+# Output folders are anchored to repo root where needed so source modules like
+# `backend/app/reports/`, `backend/app/logs/`, or `reports/` are not accidentally ignored.
 *.xlsx
 *.xls
 *.csv
+*.pdf
 /uploads/
-/reports/
 /logs/
 *.log
 /captured_messages/
-credentials.json
-service-account*.json
+data/
+employee_data/
+exports/
+reports/output/
+reports/generated/
+generated_reports/
 
 # IDE and OS files
 .vscode/
