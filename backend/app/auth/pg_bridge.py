@@ -257,7 +257,9 @@ def rotate_refresh_with_postgres_lock(
     return IssuedAuthBundle(
         access_token=access_token,
         refresh_token=new_raw_refresh,
-        csrf_token=generate_csrf_token(),
+        csrf_token=generate_csrf_token(
+            signing_key=jwt_service._secret_key, session_id=auth_session.id
+        ),
         expires_in=settings.access_token_expire_minutes * 60,
         context=WorkspaceContext(
             admin_id=admin.id,

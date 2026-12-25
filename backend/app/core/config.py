@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=15, ge=1, le=120)
     refresh_token_expire_days: int = Field(default=7, ge=1, le=90)
     refresh_cookie_name: str = Field(default="autox_refresh_token", min_length=1)
+    csrf_cookie_name: str = Field(default="autox_csrf_token", min_length=1)
     refresh_cookie_secure: bool = True
     refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     password_min_length: int = Field(default=12, ge=8, le=128)
@@ -86,6 +87,15 @@ class Settings(BaseSettings):
                 return [str(item).strip() for item in parsed if str(item).strip()]
             return [item.strip() for item in raw.split(",") if item.strip()]
         raise ValueError("Expected a list of strings or a comma-separated string.")
+
+    @field_validator("cors_origins")
+    @classmethod
+    def reject_wildcard_cors_origin(cls, value: list[str]) -> list[str]:
+        if "*" in value:
+            raise ValueError(
+                "Wildcard '*' CORS origin is not allowed with credentialed authentication."
+            )
+        return value
 
     @field_validator("log_level", mode="before")
     @classmethod

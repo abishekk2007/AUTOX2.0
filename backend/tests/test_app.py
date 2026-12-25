@@ -57,9 +57,10 @@ def test_health_endpoint_honest_reporting(client: TestClient) -> None:
     assert isinstance(parsed.timestamp, datetime)
     assert parsed.timestamp.tzinfo is not None
 
-    # External checks must NOT falsely claim connectivity in Phase 1
+    # External checks must NOT falsely claim connectivity when unconfigured
     assert parsed.checks.application.status == "ok"
-    assert parsed.checks.database.status == "not_implemented"
+    assert parsed.checks.database.status == "not_configured"
+    assert parsed.checks.authentication.status == "not_configured"
     assert parsed.checks.gemini_ai.status == "not_implemented"
     assert parsed.checks.chrome_extension.status == "not_implemented"
 

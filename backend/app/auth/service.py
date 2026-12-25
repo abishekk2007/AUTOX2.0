@@ -273,7 +273,9 @@ class AuthenticationService:
             role=membership.role,
             now=current,
         )
-        csrf_token = generate_csrf_token()
+        csrf_token = generate_csrf_token(
+            signing_key=self._jwt._secret_key, session_id=session.id
+        )
 
         self._emit_audit(
             event_type="auth.login.success",
@@ -410,7 +412,9 @@ class AuthenticationService:
             role=membership.role,
             now=current,
         )
-        csrf_token = generate_csrf_token()
+        csrf_token = generate_csrf_token(
+            signing_key=self._jwt._secret_key, session_id=session.id
+        )
 
         self._emit_audit(
             event_type="auth.refresh",

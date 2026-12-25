@@ -25,6 +25,8 @@ def test_settings() -> Settings:
         api_v1_prefix="/api/v1",
         log_level="WARNING",
         cors_origins=["https://frontend.example.invalid"],
+        database_url=None,
+        jwt_secret_key=None,
     )
 
 

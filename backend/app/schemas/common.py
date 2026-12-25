@@ -48,7 +48,9 @@ class ComponentCheck(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal["ok", "not_implemented", "not_configured", "unavailable"]
+    status: Literal[
+        "ok", "configured", "not_implemented", "not_configured", "unavailable"
+    ]
     detail: str
 
 
@@ -59,6 +61,7 @@ class HealthChecks(BaseModel):
 
     application: ComponentCheck
     database: ComponentCheck
+    authentication: ComponentCheck
     gemini_ai: ComponentCheck
     chrome_extension: ComponentCheck
 

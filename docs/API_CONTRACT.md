@@ -60,21 +60,31 @@
 - **State-changing admin POST endpoints (analysis trigger, report generation):**
   - Should support an optional `Idempotency-Key` request header to prevent duplicate AI billing or duplicate report jobs on network retries.
 
-### Implemented in Phase 1 (Active)
+### Implemented in Phase 1 & Phase 2C (Active on `integration-phase2`)
 
-| Method | Path | Purpose |
-| :--- | :--- | :--- |
-| `GET` | `/` | Service metadata, version, links to docs and health endpoint |
-| `GET` | `/api/v1/health` | Application availability only (`database`, `gemini_ai`, `chrome_extension` reported as `not_implemented`) |
+| Method | Path | Purpose | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Service metadata, version, links to docs and health endpoint | **Implemented** |
+| `GET` | `/api/v1/health` | Application, bounded Neon `SELECT 1` DB readiness, and auth config status (`gemini_ai` & `chrome_extension` remain `not_implemented`) | **Implemented** |
+| `POST` | `/api/v1/auth/login` | Argon2id login, rate-limited (`429`), sets `HttpOnly` refresh cookie + CSRF cookie, returns short-lived access JWT | **Implemented (Provisional — Pending `frontend-ai` sign-off)** |
+| `POST` | `/api/v1/auth/refresh` | Validates refresh cookie + `X-CSRF-Token` + `Origin`, rotates atomically via PostgreSQL `FOR UPDATE`, revokes on replay | **Implemented (Provisional — Pending `frontend-ai` sign-off)** |
+| `POST` | `/api/v1/auth/logout` | Validates `Origin` + `X-CSRF-Token` + session, revokes session & refresh tokens, clears cookies (`204 No Content`) | **Implemented (Provisional — Pending `frontend-ai` sign-off)** |
+| `GET` | `/api/v1/auth/me` | Validates Bearer JWT against live DB session, admin, and membership; returns admin + workspace metadata | **Implemented (Provisional — Pending `frontend-ai` sign-off)** |
 
-### Proposed Phase 2 Health Check Enhancement (`GET /api/v1/health` — PENDING APPROVAL)
+### Frontend Session Restoration & Security Requirements (Phase 2C)
 
-Preserves the Phase 1 `HealthResponse` top-level structure (`status`, `service`, `version`, `api_version`, `environment`, `timestamp`, `checks`) while updating `checks` to distinguish:
-- `application`: `ok`
-- `database`: `connected` | `unavailable` | `not_configured`
-- `authentication`: `configured` | `not_configured`
-- `gemini_ai`: `not_implemented`
-- `chrome_extension`: `not_implemented`
+1. **In-Memory Tokens Only:** Store `access_token` and `csrf_token` in React state/memory only — **never** in `localStorage` or `sessionStorage`.
+2. **Credentialed Fetch:** All calls to `/api/v1/auth/login`, `/api/v1/auth/refresh`, and `/api/v1/auth/logout` must set `credentials: "include"`.
+3. **CSRF Acquisition & Renewal:**
+   - `/api/v1/auth/login` and `/api/v1/auth/refresh` set the readable `autox_csrf_token` cookie (`Path=/`) AND return `csrf_token` in JSON.
+   - `/api/v1/auth/refresh` and `/api/v1/auth/logout` require `X-CSRF-Token: <csrf_token>` and a trusted `Origin` matching `CORS_ORIGINS`.
+4. **Session Restoration After Page Reload:**
+   - On app mount (when memory `access_token` is empty), read `autox_csrf_token` from `document.cookie` (or same-origin proxy) and call `POST /api/v1/auth/refresh` with `credentials: "include"` and `X-CSRF-Token`.
+   - If `200 OK`, store the new `access_token` and `csrf_token` in memory; if `401`, redirect to login.
+5. **Cookie Settings (Localhost vs Production):**
+   - **Production (HTTPS, Recommended):** `REFRESH_COOKIE_SECURE=true`, `REFRESH_COOKIE_SAMESITE=lax` with either **Same-Site Custom Domains** (`app.<domain>` + `api.<domain>`) or **Vercel `/api/*` Same-Origin Reverse Proxy** (avoids Safari/Firefox/Brave third-party cookie blocking on `*.vercel.app` ↔ `*.up.railway.app`).
+   - **Localhost HTTP Dev Only:** Set `REFRESH_COOKIE_SECURE=false` in local `.env` if developing over plain `http://127.0.0.1:8001` / `http://localhost:5173`.
+6. **Rate Limiting Note:** Development currently uses `InMemoryLoginRateLimiter` (single-process only); production multi-replica deployments require a shared Redis or PostgreSQL rate-limiter backend.
 
 ### Standard Error Response Envelope (Active in Phase 1)
 
