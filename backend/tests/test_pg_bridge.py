@@ -5,6 +5,7 @@ signatures and `rotate_refresh_token_atomic` without requiring a live Neon DB
 or merging `database-reports` into `backend-extension`.
 """
 
+import importlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -153,10 +154,33 @@ def _make_db_module(store: InMemoryAuthStore, call_log: list[str]) -> DatabaseAu
     )
 
 
-def test_load_database_auth_module_raises_clear_error_when_unmerged() -> None:
+def test_load_database_auth_module_raises_clear_error_when_unmerged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """When `database/` is not on PYTHONPATH, raise AuthConfigurationError."""
+
+    def _missing_module(name: str, package: str | None = None):
+        raise ModuleNotFoundError(f"No module named {name!r}", name=name)
+
+    monkeypatch.setattr(importlib, "import_module", _missing_module)
+
     with pytest.raises(AuthConfigurationError):
         load_database_auth_module()
+
+
+def test_load_database_auth_module_succeeds_when_merged() -> None:
+    """When `database/` is available, load_database_auth_module returns all symbols."""
+    db_mod = load_database_auth_module()
+
+    assert db_mod.workspace_repo_cls is not None
+    assert db_mod.admin_repo_cls is not None
+    assert db_mod.membership_repo_cls is not None
+    assert db_mod.session_repo_cls is not None
+    assert db_mod.refresh_token_repo_cls is not None
+    assert db_mod.audit_repo_cls is not None
+    assert callable(db_mod.rotate_refresh_token_atomic)
+    assert db_mod.replay_error_cls is not None
+    assert db_mod.invalid_refresh_error_cls is not None
 
 
 def test_auth_service_refresh_uses_atomic_lock_and_commits_replay_revocation() -> None:

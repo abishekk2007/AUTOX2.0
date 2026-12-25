@@ -106,6 +106,21 @@ def test_database_url_neon_ssl_normalization(monkeypatch: pytest.MonkeyPatch, tm
     assert "NeonSecret99!" not in cfg.masked_url()
 
 
+def test_conflicting_database_url_and_db_vars_rejected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _set_valid_env(monkeypatch)
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://autox_dev:NeonSecret99!@ep-test-1234.us-east-2.aws.neon.tech/autox2_dev?sslmode=require",
+    )
+    empty_env = tmp_path / ".env"
+    empty_env.write_text("", encoding="utf-8")
+
+    with pytest.raises(DatabaseConfigurationError, match="Conflicting database configuration"):
+        load_database_config(env_path=empty_env)
+
+
 def test_engine_uses_queue_pool_settings() -> None:
     cfg = DatabaseConfig(
         host="localhost",

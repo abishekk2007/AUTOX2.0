@@ -93,7 +93,14 @@ def load_database_config(env_path: Optional[Path | str] = None) -> DatabaseConfi
     echo = _parse_bool(os.getenv("DB_ECHO", "false"))
 
     raw_database_url = os.getenv("DATABASE_URL", "").strip()
+    explicit_db_vars = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
+    conflicting_vars = [var for var in explicit_db_vars if os.getenv(var, "").strip()]
     if raw_database_url:
+        if conflicting_vars:
+            raise DatabaseConfigurationError(
+                "Conflicting database configuration: DATABASE_URL cannot be combined with "
+                f"{', '.join(conflicting_vars)}. Configure either DATABASE_URL or DB_* variables."
+            )
         try:
             parsed = make_url(raw_database_url)
         except Exception as exc:

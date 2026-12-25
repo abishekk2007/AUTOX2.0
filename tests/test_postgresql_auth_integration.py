@@ -435,3 +435,104 @@ def test_expired_session_and_expired_token_rejected(pg_manager: DatabaseManager)
             new_expires_at=now + timedelta(days=7),
             now=now,
         )
+
+
+def test_backend_auth_service_pg_bridge_end_to_end(pg_manager: DatabaseManager) -> None:
+    """Verify AuthenticationService + WorkspaceAuthorizationService live against Neon PostgreSQL."""
+    from backend.app.auth.exceptions import (
+        RefreshTokenReplayError,
+        WorkspaceAccessDeniedError,
+    )
+    from backend.app.auth.pg_bridge import build_postgres_auth_services
+    from backend.app.core.config import Settings
+
+    settings = Settings(
+        _env_file=None,
+        jwt_secret_key="synthetic-live-pg-bridge-jwt-secret-min-32-chars",
+        jwt_algorithm="HS256",
+        jwt_issuer="autox-backend-test",
+        jwt_audience="autox-admin-web-test",
+        access_token_expire_minutes=15,
+        refresh_token_expire_days=7,
+        password_min_length=12,
+    )
+    ws_alpha_id = uuid4()
+    ws_beta_id = uuid4()
+
+    with pg_manager.session() as session:
+        ws_repo = SqlAlchemyWorkspaceRepository(session)
+        ws_repo.create(WorkspaceRecord(id=ws_alpha_id, slug=f"alpha-{ws_alpha_id.hex[:8]}", name="Alpha Live WS"))
+        ws_repo.create(WorkspaceRecord(id=ws_beta_id, slug=f"beta-{ws_beta_id.hex[:8]}", name="Beta Live WS"))
+
+        auth_svc, authz_svc = build_postgres_auth_services(
+            db_session=session,
+            settings=settings,
+            db_manager=pg_manager,
+        )
+        auth_svc.provision_administrator(
+            email="live-bridge-admin@example.invalid",
+            display_name="Live Bridge Admin",
+            password="SyntheticLivePgPassword#2026",
+            workspace_id=ws_alpha_id,
+        )
+        bundle = auth_svc.login(
+            email="live-bridge-admin@example.invalid",
+            password="SyntheticLivePgPassword#2026",
+            client_ip="198.51.100.77",
+            request_id="req-live-login",
+        )
+        authz_svc.assert_workspace_access(
+            context=bundle.context,
+            target_workspace_id=ws_alpha_id,
+            request_id="req-live-ws-ok",
+        )
+        with pytest.raises(WorkspaceAccessDeniedError):
+            authz_svc.assert_workspace_access(
+                context=bundle.context,
+                target_workspace_id=ws_beta_id,
+                request_id="req-live-ws-deny",
+            )
+
+    # Verify session persisted in PostgreSQL
+    with pg_manager.session() as session:
+        persisted_sess = SqlAlchemySessionRepository(session).get_by_id(bundle.context.session_id)
+        assert persisted_sess is not None
+        assert persisted_sess.status == "active"
+        assert persisted_sess.workspace_id == ws_alpha_id
+
+    # Atomic refresh via AuthenticationService.refresh() outside outer session
+    with pg_manager.session() as session:
+        auth_svc, _ = build_postgres_auth_services(
+            db_session=session,
+            settings=settings,
+            db_manager=pg_manager,
+        )
+        rotated = auth_svc.refresh(
+            raw_refresh_token=bundle.refresh_token,
+            request_id="req-live-rotate",
+        )
+        assert rotated.refresh_token != bundle.refresh_token
+        assert rotated.context.session_id == bundle.context.session_id
+        assert rotated.context.workspace_id == ws_alpha_id
+
+        # Replay with old token must raise RefreshTokenReplayError and commit revocation
+        with pytest.raises(RefreshTokenReplayError):
+            auth_svc.refresh(
+                raw_refresh_token=bundle.refresh_token,
+                request_id="req-live-replay",
+            )
+
+    # Verify session revocation & audit persistence committed in PostgreSQL
+    with pg_manager.session() as session:
+        revoked_sess = SqlAlchemySessionRepository(session).get_by_id(bundle.context.session_id)
+        assert revoked_sess is not None
+        assert revoked_sess.status == "revoked"
+        assert revoked_sess.revoked_reason == "refresh_token_replay"
+        audit_types = [
+            row[0]
+            for row in session.execute(
+                text("SELECT event_type FROM audit_events WHERE workspace_id = :ws_id"),
+                {"ws_id": ws_alpha_id},
+            ).fetchall()
+        ]
+        assert "auth.session.revoked" in audit_types
