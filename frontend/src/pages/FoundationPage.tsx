@@ -1,9 +1,5 @@
-import {
-  Button,
-  EmptyState,
-  FormInput,
-  StatusIndicator,
-} from '../components/Primitives'
+import { Link } from 'react-router-dom'
+import { ConnectionState, StatusIndicator } from '../components/Primitives'
 import type { PageDefinition } from '../types/navigation'
 
 export function FoundationPage({ page }: { page: PageDefinition }) {
@@ -20,35 +16,12 @@ export function FoundationPage({ page }: { page: PageDefinition }) {
           <h2>{page.title}</h2>
           <StatusIndicator>Service pending</StatusIndicator>
         </div>
-        {page.path === '/login' ? (
-          <div className="login-form">
-            <p>
-              Sign-in is unavailable until the authentication service is
-              connected.
-            </p>
-            <FormInput
-              id="email"
-              label="Administrator email"
-              type="email"
-              disabled
-              placeholder="Email address"
-            />
-            <FormInput
-              id="password"
-              label="Password"
-              type="password"
-              disabled
-              placeholder="Password"
-            />
-            <Button disabled>Sign in</Button>
-          </div>
-        ) : (
-          <EmptyState
-            title={page.emptyTitle}
-            description={page.emptyDescription}
-            icon={page.icon}
-          />
-        )}
+        <ConnectionState kind="unavailable" />
+        <div className="state-action">
+          <Link className="text-link" to="/login">
+            Go to administrator login
+          </Link>
+        </div>
       </section>
     </>
   )

@@ -568,3 +568,152 @@ h1 {
     animation-duration: 0.01ms !important;
   }
 }
+
+.login-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  max-width: 940px;
+  overflow: hidden;
+  border: 1px solid #e1e6ef;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 16px #2636540c;
+}
+.login-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(24px, 4vw, 42px);
+  background: linear-gradient(140deg, #27265b, #5142a6);
+  color: #fff;
+}
+.login-art {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 26px;
+  color: #d1caff;
+  border: 1px solid #ffffff35;
+  border-radius: 23px;
+  background: #ffffff0c;
+}
+.login-intro h2,
+.login-content h2,
+.connection-state h2 {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.8px;
+}
+.login-intro h2 {
+  margin-top: 8px;
+}
+.login-intro p,
+.login-content > p,
+.connection-state p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.login-intro p {
+  color: #e1dfff;
+}
+.login-content {
+  padding: clamp(24px, 4vw, 42px);
+}
+.login-content > p,
+.connection-state p {
+  color: #63708a;
+}
+.login-form {
+  max-width: none;
+}
+.login-form .button {
+  min-height: 43px;
+}
+.login-form .field input {
+  min-height: 43px;
+}
+.field input[aria-invalid='true'] {
+  border-color: #b9364d;
+}
+.field-error {
+  color: #a52c42;
+  font-size: 12px;
+  font-weight: 550;
+}
+.login-content .login-note {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.connection-state {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px 0;
+}
+.connection-state p {
+  margin: 0;
+}
+.state-action {
+  margin-top: 14px;
+}
+.text-link {
+  color: #5547c7;
+  text-decoration: underline;
+}
+.dashboard-heading,
+.administrator-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dashboard-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.administrator-profile {
+  padding: 10px 12px;
+  border: 1px solid #e1e6ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.profile-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eeecff;
+  color: #5949bd;
+}
+.profile-details strong,
+.profile-details small {
+  display: block;
+}
+.profile-details strong {
+  font-size: 14px;
+}
+.profile-details small {
+  color: #68758c;
+  font-size: 12px;
+}
+.secondary-button {
+  background: #eef0f8;
+  color: #343e59;
+}
+@media (max-width: 800px) {
+  .login-card {
+    grid-template-columns: 1fr;
+  }
+  .login-art {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 12px;
+  }
+  .login-art svg {
+    width: 34px;
+    height: 34px;
+  }
+}

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { EmptyState, StatusIndicator } from '../components/Primitives'
 import { pages } from '../utils/navigation'
+import { AdministratorProfile } from '../components/AdministratorProfile'
 
 export function Dashboard() {
   const quickLinks = ['/collection', '/analysis', '/review'].map((path) =>
@@ -13,7 +14,10 @@ export function Dashboard() {
         <span className="eyebrow-line" />
         WORKSPACE OVERVIEW
       </div>
-      <h1>Attendance dashboard</h1>
+      <div className="dashboard-heading">
+        <h1>Attendance dashboard</h1>
+        <AdministratorProfile />
+      </div>
       <p className="page-intro">
         A central view of your attendance workspace and review tools.
       </p>

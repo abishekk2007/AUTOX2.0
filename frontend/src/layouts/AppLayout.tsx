@@ -9,7 +9,13 @@ import brandMark from '../assets/mark.svg'
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
-  const current = pages.find((page) => page.path === location.pathname)
+  const current =
+    pages.find((page) => page.path === location.pathname) ??
+    (location.pathname === '/service-unavailable'
+      ? { title: 'Service unavailable' }
+      : location.pathname === '/connection-error'
+        ? { title: 'Connection error' }
+        : undefined)
   usePageTitle(current?.title ?? 'Page not found')
   return (
     <div className="app-shell">

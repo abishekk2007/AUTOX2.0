@@ -15,13 +15,28 @@ export function Button({
 export function FormInput({
   label,
   id,
+  error,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; id: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string
+  id: string
+  error?: string
+}) {
   return (
-    <label className="field" htmlFor={id}>
-      <span>{label}</span>
-      <input id={id} {...props} />
-    </label>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...props}
+      />
+      {error && (
+        <span className="field-error" id={`${id}-error`}>
+          {error}
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -67,5 +82,33 @@ export function ErrorState({ message }: { message: string }) {
     <div className="notice error" role="alert">
       {message}
     </div>
+  )
+}
+
+export function ConnectionState({
+  kind,
+  onRetry,
+}: {
+  kind: 'unavailable' | 'connection'
+  onRetry?: () => void
+}) {
+  const unavailable = kind === 'unavailable'
+  return (
+    <section className="connection-state" role="status">
+      <div className="empty-icon">
+        <Icon name="layers" size={24} />
+      </div>
+      <h2>{unavailable ? 'Service unavailable' : 'Connection interrupted'}</h2>
+      <p>
+        {unavailable
+          ? 'This service is not connected yet. Please try again when it is available.'
+          : 'Check your connection and try again.'}
+      </p>
+      {onRetry && (
+        <Button type="button" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </section>
   )
 }
